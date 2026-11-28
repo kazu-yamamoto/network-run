@@ -12,7 +12,7 @@ module Network.Run.UDP (
     resolve,
 ) where
 
-import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
+import Control.Concurrent (forkFinally, newEmptyMVar, putMVar, takeMVar)
 import Control.Concurrent.STM
 import qualified Control.Exception as E
 import Control.Monad (forM)
@@ -55,6 +55,8 @@ runUDPServerFork = runUDPServerForkWithSettings defaultServerSettings
 -- | 'runUDPServerFork' with the given settings.  Once stopped, it
 --   returns when the loops of all the hosts and the threads they forked
 --   are done, or once 'settingsGracefulShutdownTimeout' has passed.
+--   A loop which fails, failing to bind say, stops the others, and its
+--   exception is rethrown.
 runUDPServerForkWithSettings
     :: ServerSettings
     -> [HostName]
@@ -73,14 +75,19 @@ runUDPServerForkWithSettings set (h : hs) port server = do
     stopConnectionsAfter set conns $ do
         dones <- forM hs $ \host -> do
             done <- newEmptyMVar
-            -- What escapes is left to the thread, as before, to be printed.
-            _ <- forkIO $ run stopping conns host `E.finally` putMVar done ()
+            _ <-
+                forkFinally
+                    (run stopping conns host `E.onException` stop stopping)
+                    (putMVar done)
             return done
-        -- The other loops are waited for in any case: told to stop, they
-        -- end, and their sockets are closed before this returns.
-        (run stopping conns h `E.onException` atomically (writeTVar stopping True))
-            `E.finally` mapM_ takeMVar dones
+        -- A loop which fails stops the others, and its exception is
+        -- rethrown here once they all have ended and closed their sockets.
+        r <- E.try $ run stopping conns h `E.onException` stop stopping
+        rs <- mapM takeMVar dones
+        either E.throwIO return $ sequence_ (r : rs)
   where
+    stop stopping = atomically $ writeTVar stopping True
+
     run stopping conns host = do
         labelMe $ "UDP server for " ++ host
         runUDPServer (Just host) port $ \lsock -> loop stopping conns lsock

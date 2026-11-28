@@ -47,6 +47,12 @@ spec = do
                 withUDPServerFork defaultServerSettings [loopback] echoDatagram $ \port ->
                     udpRequest loopback port "hello" `shouldReturn` Just "hello"
 
+        it "stops every loop and rethrows when one fails" $ limited $ do
+            port <- freeUDPPort
+            -- Not an address of this host: binding to it fails.
+            runUDPServerFork [loopback, "192.0.2.1"] port echoDatagram
+                `shouldThrow` anyIOException
+
         it "stops when the shutdown handler is run" $ limited $ do
             told <- newEmptyMVar
             done <- newEmptyMVar

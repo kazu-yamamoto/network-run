@@ -165,6 +165,21 @@ spec = do
                     desc `shouldContain` "close failed"
                 _ -> expectationFailure $ "unexpected reports: " ++ show reports
 
+    describe "stopConnectionsAfter" $
+        it "waits for the connections it killed after a synchronous exception" $
+            limited $ do
+                withDummySocket $ \sock -> do
+                    closed <- newIORef False
+                    conns <- newConnections
+                    let closer _ = threadDelay 300000 >> writeIORef closed True
+                        serve = do
+                            forkWith defaultServerSettings conns closer sock fakePeer $ threadDelay maxBound
+                            threadDelay 100000
+                            E.throwIO $ userError "broken"
+                    stopConnectionsAfter defaultServerSettings conns serve
+                        `shouldThrow` anyIOException
+                    readIORef closed `shouldReturn` True
+
     describe "gcloseWith" $ do
         it "waits for the FIN of the peer with a graceful closer" $
             limited $
