@@ -213,6 +213,9 @@ labelMe name = do
 
 -- | Settings for servers.
 --
+-- Durations here are in seconds, except for 'settingsAcceptRetryDelay',
+-- which is too short for whole seconds.
+--
 -- Fields which do not apply to a given server (for instance
 -- 'settingsClose' for a UDP server) are ignored.
 data ServerSettings = ServerSettings
@@ -245,7 +248,8 @@ data ServerSettings = ServerSettings
     -- @since 0.9.0
     , settingsAcceptRetryDelay :: Int
     -- ^ Microseconds to wait before retrying 'accept' after running
-    -- out of file descriptors.  The default is 100000.
+    -- out of file descriptors.  The default is 100000.  Unlike the other
+    -- durations here, this is not in seconds.
     , settingsInstallShutdownHandler :: IO () -> IO ()
     -- ^ An action to install a handler (a Unix signal handler, say) which
     -- stops the server.  The first argument is the action which does that:
