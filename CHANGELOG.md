@@ -1,5 +1,33 @@
 # Revision history for network-run
 
+## 0.9.0
+
+Breaking: `settingsGracefulCloseTimeout` and `settingsUnsafeClose` are
+replaced by `settingsClose`, which defaults to `unsafeClose`.  A server
+told to stop waits for its connections up to
+`settingsGracefulShutdownTimeout` and then kills the ones left.
+
+* Own the connections with a thread manager
+  [#22](https://github.com/kazu-yamamoto/network-run/pull/22)
+* Add openClientSocketGivingUp
+  [#23](https://github.com/kazu-yamamoto/network-run/pull/23)
+* Give up connecting with a result: openClientSocketWith
+  [#24](https://github.com/kazu-yamamoto/network-run/pull/24)
+* Use WinIO on Windows for what opens sockets, as network 4 needs
+  [#25](https://github.com/kazu-yamamoto/network-run/pull/25)
+* Use WinIO on Windows only with a GHC network 4 supports
+  [#26](https://github.com/kazu-yamamoto/network-run/pull/26)
+* Let the user choose how an accepted socket is closed
+  [#28](https://github.com/kazu-yamamoto/network-run/pull/28)
+* Let a stop end the wait before an accept is retried
+  [#29](https://github.com/kazu-yamamoto/network-run/pull/29)
+* Take safeAcceptStopping's give-up as its last argument
+  [#30](https://github.com/kazu-yamamoto/network-run/pull/30)
+* Wait for the connections killed after the grace to unwind and close
+  [#31](https://github.com/kazu-yamamoto/network-run/pull/31)
+* Stop every UDP loop when one fails; wait for connections after a synchronous exception
+  [#32](https://github.com/kazu-yamamoto/network-run/pull/32)
+
 ## 0.8.0
 
 A server told to stop returns only after its connections are done.
