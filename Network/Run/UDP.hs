@@ -12,7 +12,6 @@ module Network.Run.UDP (
     resolve,
 ) where
 
-import Control.Concurrent (forkFinally, newEmptyMVar, putMVar, takeMVar)
 import Control.Concurrent.STM
 import qualified Control.Exception as E
 import Control.Monad (forM)
@@ -20,6 +19,7 @@ import Data.ByteString (ByteString)
 import qualified Data.List.NonEmpty as NE
 import Network.Socket
 import Network.Socket.ByteString
+import qualified System.ThreadManager as T
 
 import Network.Run.Core
 
@@ -73,17 +73,14 @@ runUDPServerForkWithSettings set (h : hs) port server = do
     -- On an exception the loops are told to stop, as by the shutdown
     -- action, before the threads they forked are killed.
     stopConnectionsAfter set conns $ do
-        dones <- forM hs $ \host -> do
-            done <- newEmptyMVar
-            _ <-
-                forkFinally
-                    (run stopping conns host `E.onException` stop stopping)
-                    (putMVar done)
-            return done
+        -- Owned by the manager: a kill between the forks orphans none.
+        loops <- forM hs $ \host ->
+            forkLoop conns "UDP server" $
+                run stopping conns host `E.onException` stop stopping
         -- A loop which fails stops the others, and its exception is
         -- rethrown here once they all have ended and closed their sockets.
         r <- E.try $ run stopping conns h `E.onException` stop stopping
-        rs <- mapM takeMVar dones
+        rs <- mapM (atomically . T.waitManagedSTM) loops
         either E.throwIO return $ sequence_ (r : rs)
   where
     stop stopping = atomically $ writeTVar stopping True

@@ -93,7 +93,7 @@ serve
 serve set stopped tm sock server = do
     listener <- makeListener set sock
     conns <- newConnections
-    T.withManager (tm * 1000000) $ \mgr ->
+    T.withManager (secondsToMicro tm) $ \mgr ->
         stopConnectionsAfter set conns $ do
             loop listener conns mgr
             stopped

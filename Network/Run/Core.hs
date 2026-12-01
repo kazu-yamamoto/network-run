@@ -27,6 +27,8 @@ module Network.Run.Core (
     newConnections,
     waitConnections,
     stopConnectionsAfter,
+    forkLoop,
+    secondsToMicro,
     forkWith,
     forkConnection,
     forkDatagram,
@@ -432,12 +434,22 @@ stopConnectionsAfter set (Connections mgr) action =
   where
     waiting = case settingsGracefulShutdownTimeout set of
         Nothing -> T.waitUntilAllGone mgr
-        Just sec -> void $ T.waitUntilAllGoneFor mgr $ sec * 1000000
+        Just sec -> void $ T.waitUntilAllGoneFor mgr $ secondsToMicro sec
     unwinding = forM_ (settingsGracefulShutdownTimeout set) $ \sec ->
-        void $ T.waitUntilAllGoneFor mgr $ sec * 1000000
+        void $ T.waitUntilAllGoneFor mgr $ secondsToMicro sec
     isAsync e = case E.fromException e of
         Just (E.SomeAsyncException _) -> True
         Nothing -> False
+
+-- | Seconds in microseconds, clamped so that it does not overflow.
+secondsToMicro :: Int -> Int
+secondsToMicro sec = min (maxBound `div` 1000000) sec * 1000000
+
+-- | Forking a thread of the server itself, such as a loop for another
+-- host, whose end is waited for with 'T.waitManagedSTM'.  It is killed
+-- with the connections, so it cannot outlive the server.
+forkLoop :: Connections -> String -> IO a -> IO (T.Managed a)
+forkLoop (Connections mgr) = T.forkManagedResult mgr
 
 -- | Forking a thread for an accepted socket.  An exception which
 -- escapes the action is reported, and the socket is closed by the
