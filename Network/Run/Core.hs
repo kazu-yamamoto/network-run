@@ -27,6 +27,7 @@ module Network.Run.Core (
     newConnections,
     waitConnections,
     stopConnectionsAfter,
+    forkLoop,
     forkWith,
     forkConnection,
     forkDatagram,
@@ -438,6 +439,12 @@ stopConnectionsAfter set (Connections mgr) action =
     isAsync e = case E.fromException e of
         Just (E.SomeAsyncException _) -> True
         Nothing -> False
+
+-- | Forking a thread of the server itself, such as a loop for another
+-- host, whose end is waited for with 'T.waitManagedSTM'.  It is killed
+-- with the connections, so it cannot outlive the server.
+forkLoop :: Connections -> String -> IO a -> IO (T.Managed a)
+forkLoop (Connections mgr) = T.forkManagedResult mgr
 
 -- | Forking a thread for an accepted socket.  An exception which
 -- escapes the action is reported, and the socket is closed by the
