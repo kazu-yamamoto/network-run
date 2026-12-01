@@ -28,6 +28,9 @@ told to stop waits for its connections up to
 * Stop every UDP loop when one fails; wait for connections after a synchronous exception
   [#32](https://github.com/kazu-yamamoto/network-run/pull/32)
 
+* Fixes from the final event-polling audit
+  [#33](https://github.com/kazu-yamamoto/network-run/pull/33)
+
 ## 0.8.0
 
 A server told to stop returns only after its connections are done.
