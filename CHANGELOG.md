@@ -1,5 +1,10 @@
 # Revision history for network-run
 
+## 0.9.1
+
+* Support only network 4 on Windows
+  [#35](https://github.com/kazu-yamamoto/network-run/pull/35)
+
 ## 0.9.0
 
 Breaking: `settingsGracefulCloseTimeout` and `settingsUnsafeClose` are
