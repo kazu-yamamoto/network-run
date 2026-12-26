@@ -311,7 +311,8 @@ report ServerSettings{..} mpeer se =
 gcloseWith :: ServerSettings -> Socket -> IO ()
 gcloseWith ServerSettings{..} sock = do
     fd <- withFdSocket sock return
-    when (fd >= 0) (settingsClose sock) `E.finally` close sock
+    -- A closed socket holds -1, which is INVALID_SOCKET on Windows.
+    when (fd /= -1) (settingsClose sock) `E.finally` close sock
 
 ----------------------------------------------------------------
 
